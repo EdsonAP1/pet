@@ -10,6 +10,7 @@ Gemelo digital interactivo que combina una nave industrial tridimensional con un
 [![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?logo=three.js&logoColor=white)](https://threejs.org)
 [![Blender](https://img.shields.io/badge/Blender-4.5%20LTS-E87D0D?logo=blender&logoColor=white)](https://www.blender.org)
 [![Vitest](https://img.shields.io/badge/Tests-93%20passing-2ea44f?logo=vitest&logoColor=white)](./tests)
+[![CI](https://github.com/EdsonAP1/pet/actions/workflows/ci.yml/badge.svg)](https://github.com/EdsonAP1/pet/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ![Vista general de la planta](docs/preview-nave.png)
