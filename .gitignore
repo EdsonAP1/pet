@@ -1,0 +1,39 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+
+# Build
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# Herramientas locales descargadas (Blender portable, modelos fuente grandes)
+tools/downloads/
+tools/blender/
+tools/blender-user/
+
+# Blender
+blender/models/*.blend1
+*.blend1
+*.blend2
+
+# Entorno
+.env
+.env.local
+.env.*.local
+
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Resultados de simulación exportados (los del usuario)
+exports/
+*.log

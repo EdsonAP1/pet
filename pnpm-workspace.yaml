@@ -1,0 +1,10 @@
+# Ajustes de pnpm para este proyecto.
+#
+# nodeLinker: hoisted deja node_modules como un árbol plano real (estilo npm)
+# en lugar de una red de enlaces simbólicos. Evita fallos de resolución en
+# Windows y en sistemas de archivos virtualizados. Debe declararse aquí:
+# pnpm 11 lee la configuración del proyecto desde este archivo.
+nodeLinker: hoisted
+
+minimumReleaseAgeExclude:
+  - chart.js@4.6.3
