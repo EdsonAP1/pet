@@ -37,3 +37,6 @@ Desktop.ini
 # Resultados de simulación exportados (los del usuario)
 exports/
 *.log
+
+# Respaldos del repositorio
+*.bundle
