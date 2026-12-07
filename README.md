@@ -10,6 +10,7 @@ Gemelo digital interactivo que combina una nave industrial tridimensional con un
 [![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?logo=three.js&logoColor=white)](https://threejs.org)
 [![Blender](https://img.shields.io/badge/Blender-4.5%20LTS-E87D0D?logo=blender&logoColor=white)](https://www.blender.org)
 [![Vitest](https://img.shields.io/badge/Tests-93%20passing-2ea44f?logo=vitest&logoColor=white)](./tests)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ![Vista general de la planta](docs/preview-nave.png)
 
@@ -30,6 +31,7 @@ Gemelo digital interactivo que combina una nave industrial tridimensional con un
 - [Solución de problemas](#solución-de-problemas)
 - [Documentación](#documentación)
 - [Supuestos y alcance](#supuestos-y-alcance)
+- [Licencia](#licencia)
 
 ---
 
@@ -306,6 +308,10 @@ Simplificaciones conocidas:
 - Las fallas usan tasa constante (sin desgaste progresivo).
 
 ---
+
+## Licencia
+
+Distribuido bajo licencia **MIT**. Puedes usarlo, modificarlo y compartirlo citando la autoría. Consulta el archivo [`LICENSE`](LICENSE) para el texto completo.
 
 ## Autor
 

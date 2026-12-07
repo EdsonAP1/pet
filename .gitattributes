@@ -1,0 +1,28 @@
+# Normalización de finales de línea y tipos binarios.
+# Evita los avisos de CRLF en Windows y protege los binarios del repositorio.
+
+* text=auto eol=lf
+
+*.ts text
+*.tsx text
+*.js text
+*.mjs text
+*.json text
+*.md text
+*.css text
+*.html text
+*.py text
+*.yml text
+*.yaml text
+
+# Binarios: no se tocan ni se diffean como texto.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.glb binary
+*.blend binary
+*.zip binary
+*.woff binary
+*.woff2 binary
