@@ -1574,3 +1574,28 @@ select {
   margin: 0 0 14px;
   white-space: pre-wrap;
 }
+
+/* Comparación de modos de producción. */
+.drawer--scenarios { width: min(680px, 100%); }
+.scenario-intro { color: var(--text-dim); font-size: 11.5px; line-height: 1.5; margin: 0 0 14px; }
+.scenario-common { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.scenario-common label, .scenario-field { display: grid; gap: 5px; color: var(--text-dim); font-size: 10.5px; }
+.scenario-common input, .scenario-field input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: #09121c; color: var(--text); padding: 7px; font-family: var(--font-mono); }
+.scenario-card--active { border-color: rgba(34, 211, 238, 0.7); }
+.scenario-loaded { margin-left: auto; color: var(--green); font-size: 10px; }
+.scenario-details { margin-bottom: 10px; }
+.scenario-details summary { color: var(--blue); font-size: 11px; cursor: pointer; padding: 4px 0; }
+.scenario-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.scenario-help { font-size: 10.5px; color: var(--text-faint); line-height: 1.45; }
+.scenario-error { display: block; color: #fca5a5; font-size: 10.5px; margin: 5px 0; }
+.scenario-results { margin-top: 22px; }
+.scenario-results h3 { font-size: 13px; margin: 0 0 5px; }
+.scenario-bar-row { margin: 12px 0; }
+.scenario-bar-heading { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; margin-bottom: 5px; }
+.scenario-bar-track { height: 9px; border-radius: 9px; background: #1a2938; overflow: hidden; }
+.scenario-bar-fill { height: 100%; border-radius: inherit; background: #38bdf8; }
+.scenario-bar-fill--B { background: #34d399; }
+.scenario-bar-fill--C { background: #f59e0b; }
+.scenario-table-wrap { overflow-x: auto; }
+.scenario-table-wrap .compare-table td { white-space: nowrap; }
+@media (max-width: 440px) { .scenario-fields { grid-template-columns: 1fr; } }

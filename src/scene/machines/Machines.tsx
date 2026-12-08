@@ -7,7 +7,7 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { MathUtils, type Group } from 'three';
+import { MathUtils, type Group, type Mesh } from 'three';
 import { useSimulation } from '../../hooks/useSimulation';
 import { MACHINES } from '../../simulation/machines/definitions';
 import type { MachineId } from '../../types/simulation';
@@ -50,6 +50,7 @@ export function ExtruderStation() {
   const screw = useMemo(() => model.getObjectByName('Screw'), [model]);
   const parisonBaseY = useRef(0.36);
   const parisonHeight = 0.6;
+  const screwClock = useRef(engine.getClock());
 
   useFrame((_, delta) => {
     const params = engine.getParams();
@@ -58,8 +59,10 @@ export function ExtruderStation() {
     const extruding = unit?.state === 'extrusion';
 
     // El tornillo gira solo cuando la extrusora está trabajando.
+    const elapsed = Math.max(0, engine.getClock() - screwClock.current);
+    screwClock.current = engine.getClock();
     if (screw && engine.getMachineStatus('extrusora') === 'funcionando') {
-      screw.rotation.x += delta * 7;
+      screw.rotation.x += elapsed * 0.7;
     }
 
     if (!parison) return;
@@ -198,34 +201,42 @@ export function ConnectionBelts() {
 }
 
 export function InspectorStation() {
-  const { engine } = useSimulation();
+  const { engine, snapshot } = useSimulation();
   const status = useMachineStatus('inspeccion');
   const { selected, selectMachine } = useSelection('inspeccion');
   const model = useMachineModel('inspector.glb');
   const pusher = useMemo(() => model.getObjectByName('RejectPusher'), [model]);
   const scan = useMemo(() => model.getObjectByName('InspectorScan'), [model]);
 
-  const lastRejected = useRef(0);
-  const pushUntil = useRef(0);
+  const scanRing = useRef<Mesh>(null);
+  const pusherBase = useMemo(() => pusher?.position.clone(), [pusher]);
+  const lastClock = useRef(engine.getClock());
 
   useFrame((_, delta) => {
-    // La barra de escaneo recorre el envase mientras la estación inspecciona.
+    const clock = engine.getClock();
+    const animationDelta = clock > lastClock.current ? delta : 0;
+    lastClock.current = clock;
+    const unitId = engine.getCurrentUnitFor('inspeccion');
+    const unit = unitId === null ? undefined : engine.getUnit(unitId);
+    const inspecting = unit?.state === 'inspeccion';
+    const progress = inspecting ? MathUtils.clamp((clock - unit.stateSince) / engine.getParams().inspectionTime, 0, 1) : 0;
+    // El escaneo se desplaza por el envase durante la inspección real.
+    const sweep = 1 - Math.abs(2 * ((progress * 2) % 1) - 1);
     if (scan) {
-      const inspecting = engine.getMachineStatus('inspeccion') === 'funcionando';
-      const target = inspecting
-        ? 1.3 + Math.sin(engine.getClock() * 7) * 0.14
-        : 1.75;
-      scan.position.y = MathUtils.damp(scan.position.y, target, 9, delta);
+      const target = inspecting ? 1.24 + sweep * 0.25 : 1.75;
+      scan.position.y = MathUtils.damp(scan.position.y, target, 9, animationDelta);
     }
-
-    if (!pusher) return;
-    const rejected = engine.getRejectedCount();
-    if (rejected !== lastRejected.current) {
-      lastRejected.current = rejected;
-      pushUntil.current = engine.getClock() + 0.8;
+    if (scanRing.current) {
+      scanRing.current.visible = inspecting;
+      scanRing.current.position.y = 1.04 + sweep * 0.31;
     }
-    const extending = engine.getClock() < pushUntil.current ? 1 : 0;
-    pusher.position.z = MathUtils.damp(pusher.position.z, extending * 0.34, 12, delta);
+    if (pusher && pusherBase) {
+      const latestReject = [...snapshot.recentUnits].reverse().find((item) => item.state === 'rechazado');
+      const elapsed = latestReject ? clock - latestReject.stateSince : Infinity;
+      const push = elapsed >= 0 && elapsed < 2 ? Math.sin(Math.PI * elapsed / 2) : 0;
+      pusher.position.x = pusherBase.x - 0.45;
+      pusher.position.z = pusherBase.z - 0.9 + push * 0.55;
+    }
   });
 
   return (
@@ -237,6 +248,10 @@ export function InspectorStation() {
       ringRadius={1.6}
     >
       <primitive object={model} />
+      <mesh ref={scanRing} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[0.13, 0.17, 32]} />
+        <meshBasicMaterial color="#35d9f4" transparent opacity={0.7} depthWrite={false} />
+      </mesh>
       <StatusBeacon status={status} position={[0, 2.35, -0.45]} />
       <MachineLabel
         name={MACHINES.inspeccion.nombre}
@@ -399,13 +414,6 @@ export function RawMaterialStore() {
 
 /** Muelle de carga: camión, niveladora y palets en espera. */
 export function DockZone() {
-  const pallet = useMachineModel('pallet.glb');
-
-  const waitingPallets = useMemo(
-    () => Array.from({ length: 3 }, () => pallet.clone(true)),
-    [pallet],
-  );
-
   return (
     <group>
       {/* Niveladora y topes del muelle. */}
@@ -420,13 +428,7 @@ export function DockZone() {
         </mesh>
       ))}
 
-      {waitingPallets.map((object, index) => (
-        <primitive
-          key={`dock-pallet-${index}`}
-          object={object}
-          position={[18.4, 0, -3.2 + index * 1.5]}
-        />
-      ))}
+
     </group>
   );
 }

@@ -2,7 +2,7 @@
  * Pruebas de los escenarios de comparación y de la exportación.
  */
 import { describe, expect, it } from 'vitest';
-import { SCENARIOS, runScenario } from '@/simulation/scenarios/scenarios';
+import { SCENARIOS, compareScenarios, runScenario } from '@/simulation/scenarios/scenarios';
 import { buildCsvReport, buildJsonReport } from '@/utils/export';
 import { SimulationEngine } from '@/simulation/engine/SimulationEngine';
 
@@ -50,6 +50,26 @@ describe('escenarios', () => {
     expect(fallas.approved).toBeLessThan(normal.approved);
     expect(fallas.scrapped).toBeGreaterThan(0);
     expect(fallas.avgWaitingSeconds).toBeGreaterThan(0);
+  });
+
+  it('calcula la comparación frente al realista y conserva los parámetros usados', () => {
+    const results = compareScenarios(SCENARIOS);
+    const base = results.find((result) => result.id === 'A');
+    const optimista = results.find((result) => result.id === 'B');
+    expect(base).toBeDefined();
+    expect(optimista).toBeDefined();
+    expect(base!.approvedDifference).toBe(0);
+    expect(optimista!.approvedDifference).toBe(optimista!.approved - base!.approved);
+    expect(optimista!.approvedDifferencePct).toBeCloseTo((optimista!.approved - base!.approved) / base!.approved * 100);
+    expect(optimista!.approvedBarPct).toBe(100);
+    expect(optimista!.params.seed).toBe(base!.params.seed);
+    expect(optimista!.boxesProduced).toBeGreaterThan(0);
+  });
+
+  it('no divide por cero cuando el modo realista no produce', () => {
+    const scenarios = SCENARIOS.map((scenario) => ({ ...scenario, params: { ...scenario.params, initialRawMaterialGrams: 0 } }));
+    const results = compareScenarios(scenarios);
+    expect(results.every((result) => result.approved === 0 && result.approvedDifferencePct === null && result.approvedBarPct === 0)).toBe(true);
   });
 
   it('todos los escenarios simulan la misma jornada', () => {

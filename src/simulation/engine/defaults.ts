@@ -59,7 +59,7 @@ export const PARAM_LABELS: Record<keyof SimulationParams, { label: string; help:
   },
   moldingTime: {
     label: 'Moldeado y enfriamiento',
-    help: 'Tiempo total del ciclo de soplado (60 %) y enfriamiento (40 %).',
+    help: 'Tiempo total de soplado y enfriamiento; el modelo asigna 30 % y 70 % como aproximación didáctica.',
   },
   inspectionTime: {
     label: 'Tiempo de inspección',

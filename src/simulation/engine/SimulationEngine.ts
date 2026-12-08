@@ -63,7 +63,7 @@ import {
 } from './formulas';
 import { normalizeParams } from './validation';
 
-/** Segundos de traslado interno del envase aprobado hacia el almacén. */
+/** Segundos de traslado del envase aprobado hasta la empaquetadora. */
 export const STORAGE_TRANSFER_SECONDS = 2;
 
 /** Máximo de eventos conservados en el registro. */
@@ -79,6 +79,7 @@ type EngineEventKind =
   | 'fin-enfriamiento'
   | 'fin-transporte'
   | 'fin-inspeccion'
+  | 'llegada-empaque'
   | 'fin-empaque'
   | 'fin-sellado'
   | 'camion-llega'
@@ -680,6 +681,9 @@ export class SimulationEngine {
       case 'fin-inspeccion':
         this.handleEndInspection(event);
         break;
+      case 'llegada-empaque':
+        this.handlePackagingArrival(event);
+        break;
       case 'fin-empaque':
         this.handlePackEnd(event);
         break;
@@ -854,7 +858,7 @@ export class SimulationEngine {
       unit.quality = 'aprobado';
       this.counts.approved += 1;
       this.material.product += this.params.bottleWeightGrams;
-      this.packagingQueue.push(unit.id);
+      this.schedule(t + STORAGE_TRANSFER_SECONDS, 'llegada-empaque', null, unit.id);
       this.logEvent(t, 'aprobado', 'inspeccion', unit.id, `${unit.code}: aprobado, va a empaquetado.`);
       this.finishUnit(unit, t);
     }
@@ -866,7 +870,6 @@ export class SimulationEngine {
     this.setMachineStatus('inspeccion', 'esperando', t);
 
     this.tryStartInspection(t);
-    this.tryStartPacking(t);
     this.tryStartCycle(t);
   }
 
@@ -874,8 +877,16 @@ export class SimulationEngine {
   // Empaquetado, paletizado y despacho
   // ---------------------------------------------------------------------------
 
+  private handlePackagingArrival(event: EngineEvent): void {
+    const unit = event.unitId !== null ? this.units.get(event.unitId) : undefined;
+    if (!unit || unit.state !== 'aprobado') return;
+    this.packagingQueue.push(unit.id);
+    this.tryStartPacking(this.clockSeconds);
+  }
+
   private tryStartPacking(t: number): void {
-    if (this.packingBusy) return;
+    // La misma estación no puede llenar otra botella mientras sella la caja.
+    if (this.packingBusy || this.sealing) return;
     if (this.palletWaiting) {
       this.packagingBlocked = true;
       return;

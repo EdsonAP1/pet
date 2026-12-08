@@ -46,6 +46,37 @@ function runFor(config: SimulationParams, seconds: number): SimulationEngine {
 }
 
 describe('empaquetado', () => {
+  it('espera a que el envase llegue a la empaquetadora', () => {
+    const engine = new SimulationEngine(params({ transportTime: 0 }));
+    engine.start();
+    engine.advanceTo(24);
+    const unit = engine.getAllUnits().find((item) => item.quality === 'aprobado');
+    expect(unit?.boxId).toBeNull();
+    expect(engine.getPackagingVisual().openBoxBottles).toBe(0);
+    engine.advanceTo(26);
+    expect(engine.getAllUnits().find((item) => item.id === unit?.id)?.boxId).not.toBeNull();
+  });
+
+  it('no introduce botellas mientras se sella una caja', () => {
+    const engine = runFor(params({
+      extrusionTime: 1,
+      moldingTime: 1,
+      inspectionTime: 0.5,
+      transportTime: 0,
+      bottlesPerBox: 2,
+      packingTimePerBottle: 0.2,
+      sealingTime: 20,
+      truckIntervalSeconds: 86_400,
+    }), 300);
+    const byBox = new Map<number, number>();
+    for (const unit of engine.getAllUnits()) {
+      if (unit.boxId !== null) byBox.set(unit.boxId, (byBox.get(unit.boxId) ?? 0) + 1);
+    }
+    expect(engine.getSnapshot().logistics.boxesProduced).toBeGreaterThan(2);
+    expect([...byBox.values()].every((count) => count <= 2)).toBe(true);
+    expect(engine.getSnapshot().conservation.balanced).toBe(true);
+  });
+
   it('cada caja sellada contiene exactamente las botellas configuradas', () => {
     const engine = runFor(params(), 1800);
     const logistics = engine.getSnapshot().logistics;

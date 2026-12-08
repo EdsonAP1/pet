@@ -82,10 +82,13 @@ export function unitPlacement(
       };
     // Aprobado: viaja desde la inspección hasta la empaquetadora.
     case 'aprobado': {
+      if (unit.boxId !== null) {
+        return { position: [POSITIONS.packaging.x, 1.15, 0], scale, visible: false, phase: 'En la caja' };
+      }
       const progress = clamp01((clock - unit.stateSince) / STORAGE_TRANSFER_SECONDS);
       return {
         position: [
-          lerp(LINE_X.inspectExit, LINE_X.packIn, progress),
+          lerp(LINE_X.inspect, LINE_X.packIn, progress),
           LINE.packY,
           0,
         ],
@@ -116,13 +119,16 @@ export function unitPlacement(
         visible: false,
         phase: 'Despachado',
       };
-    case 'rechazado':
+    case 'rechazado': {
+      // Representación visual de la expulsión hacia el recipiente de rechazo.
+      const progress = clamp01((clock - unit.stateSince) / 2);
       return {
-        position: [LINE_X.inspect + 0.9, 0.7, 0.6],
+        position: [lerp(LINE_X.inspect, LINE_X.inspect + 1.1, progress), lerp(LINE.beltY, 0.52, progress), lerp(0, 0.95, progress)],
         scale,
-        visible: false,
+        visible: clock >= unit.stateSince && progress < 1,
         phase: 'Rechazado',
       };
+    }
     case 'desperdicio':
       return {
         position: [POSITIONS.blower.x, 0.4, 0],

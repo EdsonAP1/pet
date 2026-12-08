@@ -2,8 +2,8 @@
  * Escenarios preconfigurados de comparación.
  *
  * Los tres escenarios se ejecutan con la MISMA semilla y la MISMA duración
- * de jornada, de modo que las diferencias observadas provienen únicamente de
- * los parámetros del proceso y no del azar.
+ * de jornada, de modo que la comparación es reproducible. Una sola semilla no describe toda
+ * la variabilidad posible de las fallas y los defectos.
  */
 import { SimulationEngine } from '../engine/SimulationEngine';
 import { createDefaultParams } from '../engine/defaults';
@@ -24,9 +24,9 @@ const COMMON_SEED = 42_424;
 export const SCENARIOS: ScenarioDefinition[] = [
   {
     id: 'A',
-    nombre: 'A · Producción normal',
+    nombre: 'A · Realista',
     descripcion:
-      'Parámetros de referencia: extrusión 6 s, moldeado 10 s, inspección 8 s, 2 % de defectuosos y sin fallas.',
+      'Condiciones de referencia para una jornada normal de producción.',
     params: createDefaultParams({
       seed: COMMON_SEED,
       failureMeanTime: 0,
@@ -35,9 +35,9 @@ export const SCENARIOS: ScenarioDefinition[] = [
   },
   {
     id: 'B',
-    nombre: 'B · Producción optimizada',
+    nombre: 'B · Optimista',
     descripcion:
-      'Ciclos reducidos en la unidad de extrusión-soplado e inspección más ágil: mide la ganancia real de una mejora de proceso.',
+      'Menores tiempos de ciclo y menos rechazos, como supuesto de mejora alcanzable.',
     params: createDefaultParams({
       seed: COMMON_SEED,
       extrusionTime: 4.5,
@@ -45,16 +45,16 @@ export const SCENARIOS: ScenarioDefinition[] = [
       inspectionTime: 5,
       transportTime: 2,
       intermediateCapacity: 8,
-      defectRatePct: 2,
+      defectRatePct: 1,
       failureMeanTime: 0,
       speedMultiplier: 10,
     }),
   },
   {
     id: 'C',
-    nombre: 'C · Fallas industriales',
+    nombre: 'C · Pesimista',
     descripcion:
-      'Una avería cada 20 minutos con 5 minutos de reparación: cuantifica la pérdida de productividad y el desperdicio.',
+      'Más defectos y averías, con una reparación más prolongada.',
     params: createDefaultParams({
       seed: COMMON_SEED,
       extrusionTime: 6,
@@ -62,7 +62,7 @@ export const SCENARIOS: ScenarioDefinition[] = [
       inspectionTime: 8,
       transportTime: 3,
       intermediateCapacity: 6,
-      defectRatePct: 2,
+      defectRatePct: 5,
       failureMeanTime: 1200,
       repairTime: 300,
       speedMultiplier: 10,
@@ -85,6 +85,16 @@ export interface ScenarioResult {
   bottleneck: string;
   producedPerHour: number;
   simulatedSeconds: number;
+  consumedGrams: number;
+  boxesProduced: number;
+  palletsProduced: number;
+  dispatchedBottles: number;
+  params: SimulationParams;
+  /** Diferencia de aprobados frente al escenario realista. */
+  approvedDifference: number;
+  approvedDifferencePct: number | null;
+  /** Escala visual relativa al mayor número de aprobados de la comparación. */
+  approvedBarPct: number;
 }
 
 /**
@@ -116,5 +126,26 @@ export function runScenario(scenario: ScenarioDefinition): ScenarioResult {
     bottleneck: snapshot.bottleneck.label,
     producedPerHour: snapshot.rates.perHour,
     simulatedSeconds: snapshot.clock,
+    consumedGrams: snapshot.material.consumedGrams,
+    boxesProduced: snapshot.logistics.boxesProduced,
+    palletsProduced: snapshot.logistics.palletsProduced,
+    dispatchedBottles: snapshot.logistics.dispatchedBottles,
+    params: { ...scenario.params },
+    approvedDifference: 0,
+    approvedDifferencePct: null,
+    approvedBarPct: 0,
   };
+}
+
+/** Compara los resultados con el modo realista, sin cálculos en los componentes. */
+export function compareScenarios(scenarios: ScenarioDefinition[]): ScenarioResult[] {
+  const results = scenarios.map(runScenario);
+  const baseline = results.find((result) => result.id === 'A')?.approved ?? 0;
+  const maxApproved = Math.max(0, ...results.map((result) => result.approved));
+  return results.map((result) => ({
+    ...result,
+    approvedDifference: result.approved - baseline,
+    approvedDifferencePct: baseline > 0 ? (result.approved - baseline) / baseline * 100 : null,
+    approvedBarPct: maxApproved > 0 ? result.approved / maxApproved * 100 : 0,
+  }));
 }

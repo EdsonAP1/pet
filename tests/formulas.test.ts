@@ -68,9 +68,9 @@ describe('fórmulas de calidad y utilización', () => {
 });
 
 describe('reparto de tiempos y rebaba', () => {
-  it('el soplado ocupa el 60 % y el enfriamiento el 40 %', () => {
-    expect(blowSeconds({ moldingTime: 10 })).toBeCloseTo(6, 9);
-    expect(coolingSeconds({ moldingTime: 10 })).toBeCloseTo(4, 9);
+  it('el enfriamiento ocupa la mayor parte del tiempo de moldeado', () => {
+    expect(blowSeconds({ moldingTime: 10 })).toBeCloseTo(3, 9);
+    expect(coolingSeconds({ moldingTime: 10 })).toBeCloseTo(7, 9);
     expect(blowSeconds({ moldingTime: 10 }) + coolingSeconds({ moldingTime: 10 })).toBeCloseTo(10, 9);
   });
 

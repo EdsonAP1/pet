@@ -24,6 +24,8 @@ export function ControlPanel({ onOpenConfig }: { onOpenConfig: () => void }) {
     selectMachine,
     selectedMachine,
     scenarioResults,
+    activeScenario,
+    scenarioDefinitions,
     openSummary,
   } = useSimulation();
 
@@ -56,6 +58,7 @@ export function ControlPanel({ onOpenConfig }: { onOpenConfig: () => void }) {
       <div className="panel__body">
         <div className="control-section">
           <h3 className="control-section__title">Ejecución</h3>
+          <p className="scenario-help" style={{ marginBottom: 8 }}>Modo: <strong>{scenarioDefinitions.find((scenario) => scenario.id === activeScenario)?.nombre.split('·')[1]?.trim() ?? 'Personalizado'}</strong></p>
           <div className="btn-grid">
             <button
               type="button"

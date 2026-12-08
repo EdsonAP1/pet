@@ -169,6 +169,12 @@ export function buildCsvReport(
         'Util. sopladora %',
         'Util. inspección %',
         'Cuello de botella',
+        'Materia consumida g',
+        'Cajas',
+        'Palés',
+        'Envases despachados',
+        'Diferencia aprobados vs realista',
+        'Diferencia % vs realista',
       ]),
     );
     for (const scenario of scenarios) {
@@ -186,6 +192,12 @@ export function buildCsvReport(
           num(scenario.utilizationSopladora, 2),
           num(scenario.utilizationInspeccion, 2),
           scenario.bottleneck,
+          num(scenario.consumedGrams, 2),
+          num(scenario.boxesProduced, 0),
+          num(scenario.palletsProduced, 0),
+          num(scenario.dispatchedBottles, 0),
+          num(scenario.approvedDifference, 0),
+          scenario.approvedDifferencePct === null ? 'No disponible' : num(scenario.approvedDifferencePct, 2),
         ]),
       );
     }

@@ -7,8 +7,8 @@
  */
 import type { SimulationParams } from '../../types/simulation';
 
-/** Fracción del tiempo de moldeado dedicada al soplado (el resto es enfriamiento). */
-export const MOLD_BLOW_FRACTION = 0.6;
+/** Suposición didáctica: el enfriamiento ocupa la mayor parte del moldeado. */
+export const MOLD_BLOW_FRACTION = 0.3;
 
 /** Segundos de jornada a partir de horas configuradas. */
 export function shiftEndSeconds(shiftHours: number): number {

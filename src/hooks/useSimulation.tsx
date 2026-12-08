@@ -25,7 +25,7 @@ import { isParamsValid, validateParams } from '../simulation/engine/validation';
 import type { ValidationIssue } from '../simulation/engine/validation';
 import type { MachineId, SimulationParams } from '../types/simulation';
 import type { SimulationSnapshot } from '../types/snapshot';
-import { SCENARIOS, runScenario, type ScenarioId } from '../simulation/scenarios/scenarios';
+import { SCENARIOS, compareScenarios, type ScenarioDefinition, type ScenarioId } from '../simulation/scenarios/scenarios';
 import type { ScenarioResult } from '../simulation/scenarios/scenarios';
 
 export type CameraView =
@@ -51,6 +51,11 @@ export interface SimulationContextValue {
   tourStep: number;
   isFullscreen: boolean;
   scenarioResults: ScenarioResult[];
+  scenarioDefinitions: ScenarioDefinition[];
+  activeScenario: ScenarioId | null;
+  updateScenario: (id: ScenarioId, field: keyof SimulationParams, value: number) => void;
+  copyCurrentToScenario: (id: ScenarioId) => void;
+  updateScenarioCommon: (field: 'shiftHours' | 'seed', value: number) => void;
   runningScenario: ScenarioId | null;
   followedUnitId: number | null;
   followUnit: (id: number | null) => void;
@@ -96,6 +101,8 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [issues, setIssues] = useState<ValidationIssue[]>(() => validateParams(params));
   const [scenarioResults, setScenarioResults] = useState<ScenarioResult[]>([]);
+  const [scenarioDefinitions, setScenarioDefinitions] = useState<ScenarioDefinition[]>(() => SCENARIOS.map((scenario) => ({ ...scenario, params: { ...scenario.params } })));
+  const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
   const [runningScenario, setRunningScenario] = useState<ScenarioId | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [followedUnitId, setFollowedUnitId] = useState<number | null>(null);
@@ -207,6 +214,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       if (found.some((issue) => issue.severity === 'error')) return false;
 
       setParams(next);
+      setActiveScenario(null);
       setSpeedState(next.speedMultiplier);
       engine.reset(next);
       publish();
@@ -221,25 +229,42 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     setSpeedState(defaults.speedMultiplier);
   }, [applyParams]);
 
+  const updateScenario = useCallback((id: ScenarioId, field: keyof SimulationParams, value: number) => {
+    setScenarioDefinitions((current) => current.map((scenario) => scenario.id === id
+      ? { ...scenario, params: { ...scenario.params, [field]: value } }
+      : scenario));
+    setScenarioResults([]);
+  }, []);
+
+  const copyCurrentToScenario = useCallback((id: ScenarioId) => {
+    setScenarioDefinitions((current) => current.map((scenario) => scenario.id === id
+      ? { ...scenario, params: { ...params, shiftHours: scenario.params.shiftHours, seed: scenario.params.seed } }
+      : scenario));
+    setScenarioResults([]);
+  }, [params]);
+
+  const updateScenarioCommon = useCallback((field: 'shiftHours' | 'seed', value: number) => {
+    setScenarioDefinitions((current) => current.map((scenario) => ({ ...scenario, params: { ...scenario.params, [field]: value } })));
+    setScenarioResults([]);
+  }, []);
+
   const loadScenario = useCallback(
     (id: ScenarioId) => {
-      const scenario = SCENARIOS.find((item) => item.id === id);
-      if (!scenario) return;
-      applyParams(scenario.params);
-      setScenarioResults([]);
+      const scenario = scenarioDefinitions.find((item) => item.id === id);
+      if (!scenario || !applyParams(scenario.params)) return;
+      setActiveScenario(id);
       setTourStep(0);
+      setSummaryOpen(false);
     },
-    [applyParams],
+    [applyParams, scenarioDefinitions],
   );
 
   const runAllScenarios = useCallback(() => {
+    if (scenarioDefinitions.some((scenario) => !isParamsValid(scenario.params))) return;
     setRunningScenario('A');
-    setScenarioResults([]);
-    // Cada escenario es determinista: se ejecuta hasta el final de la jornada.
-    const results = SCENARIOS.map((scenario) => runScenario(scenario));
-    setScenarioResults(results);
+    setScenarioResults(compareScenarios(scenarioDefinitions));
     setRunningScenario(null);
-  }, []);
+  }, [scenarioDefinitions]);
 
   const toggleFullscreen = useCallback(() => {
     const element = containerRef.current ?? document.documentElement;
@@ -297,6 +322,11 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       tourStep,
       isFullscreen,
       scenarioResults,
+      scenarioDefinitions,
+      activeScenario,
+      updateScenario,
+      copyCurrentToScenario,
+      updateScenarioCommon,
       runningScenario,
       summaryOpen,
       followedUnitId,
@@ -334,6 +364,11 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       tourStep,
       isFullscreen,
       scenarioResults,
+      scenarioDefinitions,
+      activeScenario,
+      updateScenario,
+      copyCurrentToScenario,
+      updateScenarioCommon,
       runningScenario,
       summaryOpen,
       followedUnitId,

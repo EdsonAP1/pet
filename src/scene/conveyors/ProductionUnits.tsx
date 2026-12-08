@@ -35,7 +35,7 @@ const BOTTLE_PROFILE: Array<[number, number]> = [
 ];
 
 export function ProductionUnits() {
-  const { engine } = useSimulation();
+  const { engine, snapshot } = useSimulation();
   const meshRef = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
 
@@ -50,7 +50,7 @@ export function ProductionUnits() {
 
     const clock = engine.getClock();
     const params = engine.getParams();
-    const units = engine.getRenderUnits();
+    const units = [...engine.getRenderUnits(), ...snapshot.recentUnits.filter((unit) => unit.state === 'rechazado' && clock - unit.stateSince < 2)];
 
     let index = 0;
     for (const unit of units) {
