@@ -1,5 +1,5 @@
 ﻿# PlasticSim 3D
-
+Co-authored-by: Edson Aruquipa <aruquipaed@gmail.com>
 **Simulador industrial 3D de una fábrica de envases plásticos por extrusión-soplado.**
 
 Gemelo digital interactivo que combina una nave industrial tridimensional con un motor de simulación por eventos discretos: cada botella, máquina, operario y camión que ves en pantalla está gobernado por el mismo motor matemático que alimenta las estadísticas.
