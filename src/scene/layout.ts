@@ -10,10 +10,10 @@
  */
 
 export const FACTORY = {
-  /** Nave industrial: 56 m × 32 m con 11 m de altura libre. */
-  width: 56,
-  depth: 32,
-  height: 11,
+  /** Nave industrial ampliada: 84 m × 48 m con 12,5 m de altura libre. */
+  width: 84,
+  depth: 48,
+  height: 12.5,
   floorY: 0,
 } as const;
 
@@ -26,17 +26,27 @@ export const POSITIONS = {
   packaging: { x: 4.0, y: 0, z: 0 },
   /** Paletizado (el palé se forma a la salida de la empaquetadora). */
   palletizer: { x: 6.6, y: 0, z: 0 },
-  /** Estanterías de producto terminado. */
+  /** Estanterías de producto terminado (zona de amortiguamiento). */
   racks: { x: 13.5, y: 0, z: -3.5 },
-  /** Muelle de carga y camión. */
-  dock: { x: 21.5, y: 0, z: 0 },
-  truck: { x: 25.5, y: 0, z: 0 },
+  /** Muelle de carga y camión, junto al muro derecho ampliado. */
+  dock: { x: 35.5, y: 0, z: 0 },
+  truck: { x: 39.5, y: 0, z: 0 },
   /** Almacén de materia prima y sacos. */
   rawStore: { x: -24.5, y: 0, z: -6.5 },
   /** Montacargas estacionado. */
   forklift: { x: 13.5, y: 0, z: 6.4 },
   /** Pasillo peatonal. */
   aisleZ: 8.2,
+} as const;
+
+/** Zonas de almacenamiento decorativas de la nave ampliada. */
+export const STORAGE_ZONES = {
+  /** Almacén de materia prima: IBC, sacos, bidones y estanterías. */
+  raw: { x: -29.5, y: 0, z: -17 },
+  /** Almacén de producto terminado: estanterías de gran altura y palés. */
+  finished: { x: 19.5, y: 0, z: -17 },
+  /** Almacén de embalajes, repuestos y consumibles. */
+  supplies: { x: -30, y: 0, z: 16.7 },
 } as const;
 
 /**
@@ -78,20 +88,32 @@ export const LINE = {
 /** Vistas de cámara predefinidas (posición y objetivo). */
 export const CAMERA_VIEWS = {
   panoramica: {
-    position: [0.8, 8.5, 24] as [number, number, number],
-    target: [-3.0, 1.4, 0] as [number, number, number],
+    position: [10, 36, 86] as [number, number, number],
+    target: [0, 2, 8] as [number, number, number],
   },
   isometrica: {
-    position: [13, 9.5, 19] as [number, number, number],
-    target: [-1.2, 1.2, 0] as [number, number, number],
+    position: [11, 20, 50] as [number, number, number],
+    target: [-3.5, 2, -4] as [number, number, number],
   },
   nave: {
-    position: [14, 15, 34] as [number, number, number],
-    target: [-3.0, 2.0, -2.0] as [number, number, number],
+    position: [18, 30, 62] as [number, number, number],
+    target: [-2, 2, -4] as [number, number, number],
   },
   superior: {
-    position: [-3.4, 26, 6.0] as [number, number, number],
-    target: [-3.0, 0, 4.0] as [number, number, number],
+    position: [-2, 45, 10] as [number, number, number],
+    target: [-2, 0, 1] as [number, number, number],
+  },
+  almacenes: {
+    position: [34, 7.5, 3] as [number, number, number],
+    target: [15, 3.4, -17] as [number, number, number],
+  },
+  logistica: {
+    position: [38, 10, 14] as [number, number, number],
+    target: [27, 2, -8] as [number, number, number],
+  },
+  barrio: {
+    position: [-42, 8.5, 37.5] as [number, number, number],
+    target: [18, 3.5, 36.5] as [number, number, number],
   },
   proceso1: {
     position: [-5.2, 4.4, 7.6] as [number, number, number],
@@ -110,8 +132,8 @@ export const CAMERA_VIEWS = {
     target: [4.4, 1.2, 0] as [number, number, number],
   },
   proceso5: {
-    position: [31, 5.4, 10] as [number, number, number],
-    target: [20, 1.6, 0] as [number, number, number],
+    position: [45, 7.5, 14] as [number, number, number],
+    target: [33, 1.5, -2] as [number, number, number],
   },
 } as const;
 
@@ -128,10 +150,10 @@ export const PROCESS_COLORS = {
 export const STRUCTURE = {
   /** Separación entre pórticos. */
   columnSpacing: 8,
-  columnPositions: [-28, -20, -12, -4, 4, 12, 20] as number[],
-  /** Z de los pórticos: fondo, centro y frente abierto. */
-  frameZ: [-15.4, -3.6, 15.4] as number[],
-  roofY: 10.4,
-  windowSillY: 6.2,
-  windowHeight: 3.4,
+  columnPositions: [-40, -32, -24, -16, -8, 0, 8, 16, 24, 32, 40] as number[],
+  /** Z de las correas longitudinales de cubierta. */
+  frameZ: [-23.4, -8, 7.5, 23.4] as number[],
+  roofY: 11.9,
+  windowSillY: 7.2,
+  windowHeight: 3.6,
 } as const;

@@ -2,6 +2,7 @@
  * Panel de control izquierdo: ejecución, velocidad, máquinas y exportación.
  */
 import { useSimulation } from '../hooks/useSimulation';
+import { usePanelCollapse } from '../hooks/usePanelCollapse';
 import { MACHINES, MACHINE_ORDER, STATUS_COLORS, STATUS_LABELS } from '../simulation/machines/definitions';
 import { ALLOWED_SPEEDS } from '../simulation/engine/validation';
 import { buildCsvReport, buildJsonReport, downloadTextFile, exportFilename } from '../utils/export';
@@ -29,6 +30,7 @@ export function ControlPanel({ onOpenConfig }: { onOpenConfig: () => void }) {
     openSummary,
   } = useSimulation();
 
+  const { collapsed, toggle: toggleCollapse } = usePanelCollapse();
   const status = snapshot.status;
   const running = status === 'ejecutando';
   const paused = status === 'pausada';
@@ -46,13 +48,25 @@ export function ControlPanel({ onOpenConfig }: { onOpenConfig: () => void }) {
   };
 
   return (
-    <aside className="panel" aria-label="Controles de simulación">
+    <aside
+      className={`panel${collapsed ? ' panel--collapsed' : ''}`}
+      aria-label="Controles de simulación"
+    >
       <div className="panel__header">
         <span className="panel__header-icon">
           <Icon name="cpu" size={14} />
         </span>
         <span className="panel__title">Control</span>
         <span className="panel__badge">{status}</span>
+        <button
+          type="button"
+          className="panel__collapse"
+          onClick={toggleCollapse}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Mostrar controles' : 'Ocultar controles'}
+        >
+          <Icon name="chevronDown" size={15} />
+        </button>
       </div>
 
       <div className="panel__body">

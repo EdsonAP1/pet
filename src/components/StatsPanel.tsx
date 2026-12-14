@@ -3,6 +3,7 @@
  * y utilización de cada máquina. Todos los valores proceden del motor.
  */
 import { useSimulation } from '../hooks/useSimulation';
+import { usePanelCollapse } from '../hooks/usePanelCollapse';
 import { MACHINES, MACHINE_ORDER, STATUS_COLORS, STATUS_LABELS } from '../simulation/machines/definitions';
 import {
   WORKERS,
@@ -44,19 +45,32 @@ function Kpi({
 
 export function StatsPanel() {
   const { snapshot } = useSimulation();
+  const { collapsed, toggle: toggleCollapse } = usePanelCollapse();
   const { counts, material, rates, times, capacity, projections, bottleneck } = snapshot;
   const finished = counts.approved + counts.rejected;
   const materialUsedPct =
     material.initialGrams > 0 ? (material.consumedGrams / material.initialGrams) * 100 : 0;
 
   return (
-    <aside className="panel" aria-label="Indicadores de producción">
+    <aside
+      className={`panel${collapsed ? ' panel--collapsed' : ''}`}
+      aria-label="Indicadores de producción"
+    >
       <div className="panel__header">
         <span className="panel__header-icon">
           <Icon name="gauge" size={14} />
         </span>
         <span className="panel__title">Producción</span>
         <span className="panel__badge">{formatInt(finished)} u</span>
+        <button
+          type="button"
+          className="panel__collapse"
+          onClick={toggleCollapse}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Mostrar indicadores' : 'Ocultar indicadores'}
+        >
+          <Icon name="chevronDown" size={15} />
+        </button>
       </div>
 
       <div className="panel__body">

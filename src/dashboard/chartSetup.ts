@@ -40,10 +40,11 @@ ChartJS.register(
   Tooltip,
 );
 
-ChartJS.defaults.color = '#5d738a';
+ChartJS.defaults.color = '#93a9c0';
 ChartJS.defaults.font.family =
   "'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif";
-ChartJS.defaults.font.size = 10;
+ChartJS.defaults.font.size = 10.5;
+ChartJS.defaults.borderColor = 'rgba(94, 140, 180, 0.16)';
 
 export const CHART_COLORS = {
   cyan: '#22d3ee',
@@ -52,6 +53,7 @@ export const CHART_COLORS = {
   red: '#ef4444',
   orange: '#f59e0b',
   purple: '#a855f7',
-  grid: 'rgba(94, 140, 180, 0.12)',
-  text: '#5d738a',
+  grid: 'rgba(94, 140, 180, 0.14)',
+  text: '#93a9c0',
+  textStrong: '#d7e4f2',
 } as const;

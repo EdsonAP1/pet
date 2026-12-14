@@ -120,7 +120,7 @@ export function SteelFrame({ positions }: ColumnProps) {
   const trusses = useMemo(() => {
     const specs: BoxSpec[] = [];
     for (const x of COLUMN_X) {
-      specs.push(...trussSpecs(x, FACTORY.depth - 1.2, STRUCTURE.roofY - 0.1));
+      specs.push(...trussSpecs(x, FACTORY.depth - 1.2, STRUCTURE.roofY - 0.1, 12));
     }
     return mergedBoxes(specs);
   }, []);
@@ -205,9 +205,9 @@ export function HighBayLights() {
 
   const positions = useMemo(() => {
     const result: Array<[number, number, number]> = [];
-    for (const x of [-24, -16, -8, 0, 8, 16, 24]) {
-      for (const z of [-9, 3]) {
-        result.push([x, 7.6, z]);
+    for (const x of [-36, -28, -20, -12, -4, 4, 12, 20, 28, 36]) {
+      for (const z of [-17, -5, 7, 19]) {
+        result.push([x, 8.8, z]);
       }
     }
     return result;

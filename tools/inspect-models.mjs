@@ -28,6 +28,9 @@ const REQUIRED_NODES = {
     'WorkerShinR',
     'WorkerHelmet',
   ],
+  'pedestrian_a.glb': ['PedHips', 'PedTorso', 'PedHead', 'PedArmL', 'PedThighL', 'PedShinR'],
+  'pedestrian_b.glb': ['PedHips', 'PedTorso', 'PedHead', 'PedArmL', 'PedThighL', 'PedShinR'],
+  'pedestrian_c.glb': ['PedHips', 'PedTorso', 'PedHead', 'PedArmL', 'PedThighL', 'PedShinR'],
 };
 
 function parseGlb(buffer) {

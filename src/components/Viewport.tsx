@@ -16,6 +16,9 @@ const VIEWS: Array<{ id: CameraView; label: string; short: string }> = [
   { id: 'isometrica', label: 'Vista isométrica', short: 'Isométrica' },
   { id: 'nave', label: 'Vista general de la nave', short: 'Nave' },
   { id: 'superior', label: 'Vista superior', short: 'Superior' },
+  { id: 'almacenes', label: 'Vista de los almacenes', short: 'Almacenes' },
+  { id: 'logistica', label: 'Vista de logística y despacho', short: 'Logística' },
+  { id: 'barrio', label: 'Vista del barrio y las calles', short: 'Barrio' },
   { id: 'proceso1', label: 'Proceso 1 · Extrusión', short: 'P1' },
   { id: 'proceso2', label: 'Proceso 2 · Soplado', short: 'P2' },
   { id: 'proceso3', label: 'Proceso 3 · Calidad', short: 'P3' },
@@ -44,7 +47,7 @@ export function Viewport() {
 
       <div className="viewport__hud">
         <div className="hud-row">
-          <div className="hud-group">
+          <div className="hud-group hud-group--views">
             {VIEWS.map((view) => (
               <button
                 key={view.id}
@@ -58,7 +61,7 @@ export function Viewport() {
             ))}
           </div>
 
-          <div className="hud-group">
+          <div className="hud-group hud-group--actions">
             <button
               type="button"
               className={`hud-chip${tourStep > 0 ? ' hud-chip--active' : ''}`}
@@ -89,13 +92,13 @@ export function Viewport() {
 
           <div style={{ flex: 1 }} />
 
-          <div className="hud-chip" style={{ pointerEvents: 'none' }}>
+          <div className="hud-chip hud-chip--hint" style={{ pointerEvents: 'none' }}>
             <Icon name="camera" size={13} />
             Arrastre para orbitar · rueda para zoom
           </div>
         </div>
 
-        <div className="hud-row hud-row--end" style={{ justifyContent: 'flex-start' }}>
+        <div className="hud-row hud-row--bottom">
           <div className="viewport__legend">
             <span className="legend-item">
               <i style={{ background: STATUS_COLORS.funcionando }} /> Funcionando

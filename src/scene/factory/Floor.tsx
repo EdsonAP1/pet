@@ -1,6 +1,6 @@
 /**
  * Suelo de la nave: hormigón pulido con juntas, señalización de seguridad,
- * pasillo peatonal y áreas delimitadas de maquinaria.
+ * pasillo peatonal y áreas delimitadas de maquinaria y almacenes.
  */
 import { useMemo } from 'react';
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
@@ -17,7 +17,7 @@ function createConcreteTexture(): CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('No se pudo crear el lienzo de la textura');
 
-  ctx.fillStyle = '#9ea19f';
+  ctx.fillStyle = '#7d8382';
   ctx.fillRect(0, 0, size, size);
 
   // Moteado del hormigón.
@@ -62,7 +62,7 @@ function createConcreteTexture(): CanvasTexture {
   texture.colorSpace = SRGBColorSpace;
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
-  texture.repeat.set(14, 8);
+  texture.repeat.set(FACTORY.width / 4, FACTORY.depth / 4);
   texture.anisotropy = 8;
   return texture;
 }
@@ -103,10 +103,14 @@ export function FactoryFloor() {
     () =>
       mergedBoxes([
         ...outline(-17.5, 9.8, -3.6, 4.2),
-        ...outline(17.5, 25.5, -5.5, 5.5),
+        ...outline(31.5, 39.5, -5.5, 5.5),
+        // Contornos de los tres almacenes decorativos.
+        ...outline(-39.5, -19.5, -22.2, -11.8),
+        ...outline(-0.5, 39.5, -22.2, -11.8),
+        ...outline(-39.5, -20.5, 11.2, 22.2),
         // Franjas de aviso junto al muelle.
-        band(17.5, 0, 0.16, 11),
-        ...Array.from({ length: 9 }, (_, index) => band(20.6 + index * 0.5, 0, 0.24, 10.4, 0.016)),
+        band(31.5, 0, 0.16, 11),
+        ...Array.from({ length: 9 }, (_, index) => band(34.6 + index * 0.5, 0, 0.24, 10.4, 0.016)),
       ]),
     [],
   );
@@ -114,9 +118,9 @@ export function FactoryFloor() {
   const white = useMemo(
     () =>
       mergedBoxes([
-        // Bordes del pasillo peatonal.
-        band(-18, POSITIONS.aisleZ - 1.35, 54, 0.12),
-        band(-18, POSITIONS.aisleZ + 1.35, 54, 0.12),
+        // Bordes del pasillo peatonal, de extremo a extremo de la nave.
+        band(-1, POSITIONS.aisleZ - 1.35, 78, 0.12),
+        band(-1, POSITIONS.aisleZ + 1.35, 78, 0.12),
         // Paso de cebra frente a la zona de empaquetado.
         ...Array.from({ length: 6 }, (_, index) => band(8 + index * 0.7, POSITIONS.aisleZ, 0.32, 2.5, 0.016)),
       ]),
@@ -124,7 +128,7 @@ export function FactoryFloor() {
   );
 
   const green = useMemo(
-    () => mergedBoxes([{ size: [54, 0.012, 2.5], position: [-18, 0.012, POSITIONS.aisleZ] }]),
+    () => mergedBoxes([{ size: [78, 0.012, 2.5], position: [-1, 0.012, POSITIONS.aisleZ] }]),
     [],
   );
 
@@ -143,15 +147,39 @@ export function FactoryFloor() {
     [],
   );
 
+  // Pavimento diferenciado de cada almacén (solo decorativo).
+  const zones = useMemo(
+    () =>
+      mergedBoxes([
+        // Materia prima (fondo izquierdo).
+        { size: [20, 0.01, 10.4], position: [-29.5, 0.006, -17] },
+        // Producto terminado (fondo derecho).
+        { size: [40, 0.01, 10.4], position: [19.5, 0.006, -17] },
+        // Embalajes y repuestos (frente izquierdo).
+        { size: [19, 0.01, 11], position: [-30, 0.006, 16.7] },
+      ]),
+    [],
+  );
+
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[FACTORY.width, FACTORY.depth]} />
-        <meshStandardMaterial map={texture} color="#ffffff" roughness={0.68} metalness={0.06} />
+        <meshStandardMaterial
+          map={texture}
+          color="#e8ecea"
+          roughness={0.58}
+          metalness={0.08}
+          envMapIntensity={0.4}
+        />
+      </mesh>
+
+      <mesh geometry={zones} receiveShadow>
+        <meshStandardMaterial color="#33454f" roughness={0.82} metalness={0.04} />
       </mesh>
 
       <mesh geometry={footprints} receiveShadow>
-        <meshStandardMaterial color="#8b8f8d" roughness={0.8} />
+        <meshStandardMaterial color="#767c7b" roughness={0.8} />
       </mesh>
 
       <mesh geometry={green}>

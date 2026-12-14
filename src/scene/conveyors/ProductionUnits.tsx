@@ -8,7 +8,7 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { InstancedMesh, LatheGeometry, Object3D, Vector2 } from 'three';
+import { Color, InstancedMesh, LatheGeometry, Object3D, Vector2 } from 'three';
 import { useSimulation } from '../../hooks/useSimulation';
 import { unitPlacement } from '../units/position';
 
@@ -35,13 +35,16 @@ const BOTTLE_PROFILE: Array<[number, number]> = [
 ];
 
 export function ProductionUnits() {
-  const { engine, snapshot } = useSimulation();
+  const { engine, snapshot, followedUnitId } = useSimulation();
   const meshRef = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
+  const normalColor = useMemo(() => new Color('#f1f6f2'), []);
+  const rejectedColor = useMemo(() => new Color('#ff6b6b'), []);
+  const followedColor = useMemo(() => new Color('#67e8f9'), []);
 
   const geometry = useMemo(() => {
     const points = BOTTLE_PROFILE.map(([radius, height]) => new Vector2(radius, height));
-    return new LatheGeometry(points, 20);
+    return new LatheGeometry(points, 24);
   }, []);
 
   useFrame(() => {
@@ -59,16 +62,25 @@ export function ProductionUnits() {
       const placement = unitPlacement(unit, clock, params);
       if (!placement.visible) continue;
 
+      const followed = unit.id === followedUnitId;
+      const color = followed
+        ? followedColor
+        : unit.state === 'rechazado'
+          ? rejectedColor
+          : normalColor;
+
       dummy.position.set(...placement.position);
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(placement.scale);
+      dummy.scale.setScalar(placement.scale * (followed ? 1.1 : 1));
       dummy.updateMatrix();
       mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, color);
       index += 1;
     }
 
     mesh.count = index;
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
 
   return (
@@ -79,12 +91,15 @@ export function ProductionUnits() {
       receiveShadow
       frustumCulled={false}
     >
-      <meshStandardMaterial
-        color="#e6ece8"
-        roughness={0.22}
+      <meshPhysicalMaterial
+        color="#ffffff"
+        roughness={0.18}
         metalness={0.02}
+        clearcoat={0.9}
+        clearcoatRoughness={0.12}
+        envMapIntensity={1.35}
         transparent
-        opacity={0.92}
+        opacity={0.94}
       />
     </instancedMesh>
   );

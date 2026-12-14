@@ -23,8 +23,8 @@ const MAX_CARTONS = COLS * ROWS * LAYERS;
 const FORKLIFT_IDLE: [number, number, number] = [13.5, 0, 6.4];
 const FORKLIFT_PICK: [number, number, number] = [6.9, 0, 0.6];
 const FORKLIFT_DROP: [number, number, number] = [13.5, 0, -3.6];
-const TRUCK_DOCK = 25.5;
-const TRUCK_PARK = 33;
+const TRUCK_DOCK = POSITIONS.truck.x;
+const TRUCK_PARK = POSITIONS.truck.x + 7.5;
 
 /** Alturas de trabajo de las piezas animables del modelo. */
 const HEAD_REST = 1.8;

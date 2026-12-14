@@ -24,6 +24,7 @@ export type IconName =
   | 'factory'
   | 'chevronRight'
   | 'chevronLeft'
+  | 'chevronDown'
   | 'check'
   | 'x'
   | 'activity'
@@ -146,6 +147,7 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   chevronRight: <polyline points="9 5 16 12 9 19" />,
   chevronLeft: <polyline points="15 5 8 12 15 19" />,
+  chevronDown: <polyline points="5 9 12 16 19 9" />,
   check: <polyline points="4.5 12.5 9.5 17.5 19.5 6.5" />,
   x: (
     <>

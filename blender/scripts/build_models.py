@@ -859,6 +859,12 @@ def build_materials() -> dict:
         "blue_stripe": make_material("FranjaAzul", (0.09, 0.24, 0.52, 1), metallic=0.0, roughness=0.5),
         "dark_glass": make_material("CristalOscuro", (0.07, 0.1, 0.13, 1), metallic=0.6, roughness=0.12),
         "rack_blue": make_material("EstanteriaAzul", (0.12, 0.28, 0.55, 1), metallic=0.35, roughness=0.45),
+        # Materiales para los almacenes y la zona de expedición.
+        "wood": make_material("Madera", (0.45, 0.32, 0.18, 1), metallic=0.0, roughness=0.85),
+        "film": make_material(
+            "FilmRetractil", (0.82, 0.9, 0.95, 1), metallic=0.0, roughness=0.18, alpha=0.38
+        ),
+        "bin_blue": make_material("BandejaAzul", (0.12, 0.38, 0.58, 1), metallic=0.05, roughness=0.5),
     }
 
 
@@ -1275,6 +1281,590 @@ def build_packer(materials: dict) -> dict:
 
     return {"body": body, "head": head, "seal": seal}
 
+
+# ---------------------------------------------------------------------------
+# Almacenes y logística ampliada
+# ---------------------------------------------------------------------------
+
+
+def build_high_bay_rack(materials: dict) -> list:
+    """Estantería de gran altura para producto terminado (4 cuerpos, 4 niveles)."""
+    blue = materials["rack_blue"]
+    orange = materials["orange"]
+    steel = materials["steel"]
+    wood = materials["wood"]
+    cardboard = materials["cardboard"]
+
+    bays = 4
+    bay_width = 2.4
+    depth = 1.15
+    height = 7.2
+    levels = [0.12, 1.85, 3.55, 5.25, 6.95]
+    half_width = (bays * bay_width) / 2
+
+    parts = []
+
+    # Montantes y arriostramiento de los marcos extremos.
+    for index in range(bays + 1):
+        x = -half_width + index * bay_width
+        for z in (-depth, depth):
+            parts.append(
+                add_box(
+                    f"HBRackPost{index}{z}",
+                    (0.12, height, 0.12),
+                    (x, height / 2, z),
+                    blue,
+                    bevel=0.008,
+                )
+            )
+        if index in (0, bays):
+            for level in range(2):
+                y0 = 0.25 + level * 3.4
+                y1 = y0 + 2.9
+                dz = 2 * depth
+                dy = y1 - y0
+                length = math.hypot(dz, dy)
+                angle = math.atan2(dz, dy) * (1 if level % 2 == 0 else -1)
+                brace = add_box(
+                    f"HBBrace{index}{level}",
+                    (0.05, length, 0.05),
+                    (x, (y0 + y1) / 2, 0),
+                    steel,
+                    bevel=0.0,
+                )
+                brace.rotation_euler = (angle, 0, 0)
+                parts.append(brace)
+
+    # Vigas naranjas, largueros y carga encajonada en los niveles inferiores.
+    for level_index, y in enumerate(levels):
+        for z in (-depth, depth):
+            parts.append(
+                add_box(
+                    f"HBBeam{level_index}{z}",
+                    (bays * bay_width, 0.14, 0.07),
+                    (0, y, z),
+                    orange,
+                    bevel=0.006,
+                )
+            )
+        for bay in range(bays):
+            x = -half_width + bay_width / 2 + bay * bay_width
+            parts.append(
+                add_box(
+                    f"HBSlat{level_index}{bay}",
+                    (bay_width - 0.06, 0.035, 2 * depth),
+                    (x, y + 0.085, 0),
+                    steel,
+                    bevel=0.0,
+                )
+            )
+
+            # No todas las posiciones están ocupadas: da sensación de almacén real.
+            if level_index >= len(levels) - 1 or (bay * 2 + level_index) % 3 == 2:
+                continue
+
+            base_y = y + 0.13
+            for board in (-0.36, 0.0, 0.36):
+                parts.append(
+                    add_box(
+                        f"HBWood{level_index}{bay}{board}",
+                        (1.02, 0.05, 0.12),
+                        (x, base_y, board),
+                        wood,
+                        bevel=0.0,
+                    )
+                )
+            for block in (-0.4, 0.0, 0.4):
+                parts.append(
+                    add_box(
+                        f"HBBlock{level_index}{bay}{block}",
+                        (0.12, 0.09, 0.86),
+                        (x + block, base_y + 0.06, 0),
+                        wood,
+                        bevel=0.0,
+                    )
+                )
+            for col in (-0.27, 0.27):
+                for row in (-0.2, 0.2):
+                    parts.append(
+                        add_box(
+                            f"HBCrate{level_index}{bay}{col}{row}",
+                            (0.5, 0.38, 0.38),
+                            (x + col, base_y + 0.3, row),
+                            cardboard,
+                            bevel=0.0,
+                        )
+                    )
+
+    return parts
+
+
+def build_wrapped_pallet(materials: dict) -> list:
+    """Palé de producto terminado envuelto en film retráctil."""
+    wood = materials["wood"]
+    cardboard = materials["cardboard"]
+    label = materials["paint_light"]
+    film = materials["film"]
+
+    parts = []
+
+    # Palé de madera.
+    for z in (-0.4, 0.0, 0.4):
+        parts.append(add_box(f"WPBaseBoard{z}", (1.15, 0.05, 0.12), (0, 0.025, z), wood, bevel=0.0))
+    for x in (-0.45, 0.0, 0.45):
+        parts.append(add_box(f"WPBlock{x}", (0.14, 0.09, 0.96), (x, 0.095, 0), wood, bevel=0.0))
+    for z in (-0.4, -0.2, 0.0, 0.2, 0.4):
+        parts.append(add_box(f"WPDeck{z}", (1.15, 0.04, 0.15), (0, 0.16, z), wood, bevel=0.0))
+
+    # Cajas apiladas en tres capas.
+    for layer in range(3):
+        y = 0.38 + layer * 0.41
+        for x in (-0.28, 0.28):
+            for z in (-0.23, 0.23):
+                parts.append(
+                    add_box(
+                        f"WPCrate{layer}{x}{z}",
+                        (0.52, 0.4, 0.42),
+                        (x, y, z),
+                        cardboard,
+                        bevel=0.008,
+                    )
+                )
+
+    # Film retráctil envolviendo la carga y etiqueta de trazabilidad.
+    parts.append(add_box("WPFilm", (1.2, 1.18, 1.02), (0, 0.78, 0), film, bevel=0.04))
+    for y in (-0.55, 0.55):
+        parts.append(add_box(f"WPFilmBand{y}", (1.22, 0.06, 1.04), (0, 0.78 + y, 0), film, bevel=0.02))
+    parts.append(add_box("WPLabel", (0.28, 0.2, 0.01), (0, 0.95, 0.52), label, bevel=0.0))
+
+    return parts
+
+
+def build_ibc_tank(materials: dict) -> list:
+    """Contenedor IBC de granulado: cuba de HDPE, jaula metálica y válvula."""
+    hdpe = materials["hdpe"]
+    steel = materials["steel"]
+    dark = materials["dark_steel"]
+    wood = materials["wood"]
+
+    parts = []
+
+    # Palé base.
+    for z in (-0.38, 0.0, 0.38):
+        parts.append(add_box(f"IBCRunner{z}", (1.18, 0.13, 0.14), (0, 0.065, z), wood, bevel=0.006))
+    parts.append(add_box("IBCDeck", (1.2, 0.05, 1.0), (0, 0.155, 0), wood, bevel=0.006))
+
+    # Cuba de HDPE con tapa y boca de llenado.
+    parts.append(add_box("IBCTank", (0.94, 1.05, 0.86), (0, 0.18 + 0.525, 0), hdpe, bevel=0.1))
+    parts.append(add_cylinder("IBCNeck", 0.19, 0.07, (0, 1.25, 0), hdpe, vertices=20, vertical=True))
+    parts.append(add_cylinder("IBCCap", 0.15, 0.06, (0, 1.3, 0), dark, vertices=20, vertical=True))
+
+    # Jaula de tubos metálicos.
+    for x in (-0.48, 0.0, 0.48):
+        for z in (-0.44, 0.44):
+            parts.append(
+                add_cylinder(
+                    f"IBCPost{x}{z}",
+                    0.022,
+                    1.08,
+                    (x, 0.7, z),
+                    steel,
+                    vertices=10,
+                    vertical=True,
+                )
+            )
+    for y in (0.24, 0.52, 0.8, 1.08, 1.22):
+        for z in (-0.44, 0.44):
+            parts.append(add_box(f"IBCHRail{y}{z}", (1.0, 0.035, 0.035), (0, y, z), steel, bevel=0.0))
+        for x in (-0.48, 0.48):
+            parts.append(add_box(f"IBCVRail{y}{x}", (0.035, 0.035, 0.92), (x, y, 0), steel, bevel=0.0))
+
+    # Válvula de descarga frontal.
+    parts.append(add_cylinder("IBCValve", 0.05, 0.2, (0, 0.34, 0.5), dark, vertices=14))
+    parts.append(add_cylinder("IBCValveCap", 0.075, 0.05, (0, 0.34, 0.62), dark, vertices=14))
+
+    return parts
+
+
+def build_barrel(materials: dict) -> list:
+    """Bidón industrial de 200 litros con refuerzos y tapa."""
+    body = materials["rack_blue"]
+    orange = materials["orange"]
+    dark = materials["dark_steel"]
+
+    parts = [
+        add_cylinder("BarrelBody", 0.29, 0.88, (0, 0.44, 0), body, vertices=24, vertical=True),
+        add_cylinder("BarrelRibLow", 0.3, 0.035, (0, 0.27, 0), body, vertices=24, vertical=True),
+        add_cylinder("BarrelRibHigh", 0.3, 0.035, (0, 0.61, 0), body, vertices=24, vertical=True),
+        add_cylinder("BarrelBand", 0.297, 0.07, (0, 0.44, 0), orange, vertices=24, vertical=True),
+        add_cylinder("BarrelRim", 0.295, 0.03, (0, 0.875, 0), dark, vertices=24, vertical=True),
+        add_cylinder("BarrelLid", 0.25, 0.02, (0, 0.885, 0), dark, vertices=24, vertical=True),
+        add_cylinder("BarrelBung", 0.045, 0.035, (0.12, 0.905, 0), dark, vertices=12, vertical=True),
+    ]
+    return parts
+
+
+def build_shelving(materials: dict) -> list:
+    """Estantería ligera de repuestos y embalajes con cajas y bandejas."""
+    blue = materials["rack_blue"]
+    steel = materials["steel"]
+    orange = materials["orange"]
+    cardboard = materials["cardboard"]
+    cardboard_dark = materials["cardboard_dark"]
+    bin_blue = materials["bin_blue"]
+    paint_light = materials["paint_light"]
+
+    bays = 4
+    bay_width = 1.4
+    width = bays * bay_width
+    depth = 0.32
+    height = 3.0
+    levels = [0.15, 0.95, 1.75, 2.55]
+    half_width = width / 2
+
+    parts = []
+
+    for index in range(bays + 1):
+        x = -half_width + index * bay_width
+        for z in (-depth, depth):
+            parts.append(
+                add_box(
+                    f"SHPost{index}{z}",
+                    (0.07, height, 0.07),
+                    (x, height / 2, z),
+                    blue,
+                    bevel=0.006,
+                )
+            )
+        # Refuerzo horizontal del marco lateral.
+        parts.append(
+            add_box(f"SHFrame{index}", (0.04, 0.04, 2 * depth), (x, 1.55, 0), blue, bevel=0.0)
+        )
+
+    for level_index, y in enumerate(levels):
+        parts.append(
+            add_box(
+                f"SHShelf{level_index}",
+                (width, 0.04, 2 * depth + 0.04),
+                (0, y, 0),
+                paint_light,
+                bevel=0.005,
+            )
+        )
+        parts.append(
+            add_box(
+                f"SHShelfBeam{level_index}",
+                (width, 0.07, 0.05),
+                (0, y - 0.05, depth + 0.04),
+                orange,
+                bevel=0.0,
+            )
+        )
+
+        for bay in range(bays):
+            x = -half_width + bay_width / 2 + bay * bay_width
+            shelf_top = y + 0.02
+            kind = (bay + level_index * 2) % 3
+            if kind == 0:
+                for cx in (-0.32, 0.32):
+                    parts.append(
+                        add_box(
+                            f"SHCarton{level_index}{bay}{cx}",
+                            (0.5, 0.34, 0.44),
+                            (x + cx, shelf_top + 0.17, 0),
+                            cardboard,
+                            bevel=0.008,
+                        )
+                    )
+            elif kind == 1:
+                for cx in (-0.42, 0.0, 0.42):
+                    parts.append(
+                        add_box(
+                            f"SHBin{level_index}{bay}{cx}",
+                            (0.36, 0.24, 0.44),
+                            (x + cx, shelf_top + 0.12, 0),
+                            bin_blue,
+                            bevel=0.008,
+                        )
+                    )
+            else:
+                parts.append(
+                    add_box(
+                        f"SHLongBox{level_index}{bay}",
+                        (0.9, 0.4, 0.46),
+                        (x, shelf_top + 0.2, 0),
+                        cardboard_dark,
+                        bevel=0.008,
+                    )
+                )
+                parts.append(
+                    add_box(
+                        f"SHLongLabel{level_index}{bay}",
+                        (0.3, 0.14, 0.012),
+                        (x, shelf_top + 0.22, 0.235),
+                        paint_light,
+                        bevel=0.0,
+                    )
+                )
+
+    return parts
+
+
+# ---------------------------------------------------------------------------
+# Entorno urbano: edificios, farolas, árboles y peatones
+# ---------------------------------------------------------------------------
+
+
+def add_sphere(
+    name: str,
+    radius: float,
+    location: tuple[float, float, float],
+    material,
+    scale: tuple[float, float, float] = (1.0, 1.0, 1.0),
+    segments: int = 16,
+    rings: int = 10,
+):
+    """Esfera (follaje, remates) en el marco de autoría Y-arriba."""
+    bpy.ops.mesh.primitive_uv_sphere_add(
+        radius=radius, location=location, segments=segments, ring_count=rings
+    )
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    assign_material(obj, material)
+    shade_smooth(obj, 60)
+    return obj
+
+
+def build_city_building(
+    materials: dict,
+    name: str,
+    width: float,
+    depth: float,
+    stories: int,
+    ground_h: float,
+    upper_h: float,
+    facade_color: tuple[float, float, float, float],
+    accent_color: tuple[float, float, float, float],
+    industrial: bool = False,
+) -> list:
+    """Edificio urbano sencillo con escaparate, ventanas y equipos de cubierta."""
+    facade = make_material(f"{name}Fachada", facade_color, metallic=0.0, roughness=0.82)
+    accent = make_material(f"{name}Acento", accent_color, metallic=0.15, roughness=0.55)
+    frame = materials["dark_steel"]
+    steel = materials["steel"]
+    glass_cool = make_material(
+        f"{name}VentanaFria", (0.42, 0.58, 0.74, 1), metallic=0.3, roughness=0.15,
+        emission=(0.38, 0.55, 0.78, 1),
+    )
+    glass_warm = make_material(
+        f"{name}VentanaCalida", (0.86, 0.66, 0.36, 1), metallic=0.2, roughness=0.2,
+        emission=(0.95, 0.68, 0.32, 1),
+    )
+    glass_shop = make_material(
+        f"{name}Escaparate",
+        (0.06, 0.11, 0.15, 1), metallic=0.4, roughness=0.1,
+        emission=(0.16, 0.28, 0.34, 1),
+    )
+
+    total_height = ground_h + (stories - 1) * upper_h
+    half_w = width / 2
+    half_d = depth / 2
+    parts = []
+
+    parts.append(add_box(f"{name}Body", (width, total_height, depth), (0, total_height / 2, 0), facade, bevel=0.05))
+    parts.append(add_box(f"{name}Plinth", (width + 0.12, 1.0, depth + 0.12), (0, 0.5, 0), accent, bevel=0.03))
+    parts.append(add_box(f"{name}Parapet", (width + 0.24, 0.5, depth + 0.24), (0, total_height + 0.1, 0), accent, bevel=0.03))
+    parts.append(add_box(f"{name}Belt", (width + 0.16, 0.28, depth + 0.16), (0, ground_h, 0), accent, bevel=0.02))
+
+    # Equipos de cubierta.
+    parts.append(add_box(f"{name}RoofUnit", (2.0, 0.75, 1.5), (width * 0.2, total_height + 0.55, 0), steel, bevel=0.04))
+    parts.append(
+        add_cylinder(f"{name}RoofVent", 0.34, 0.4, (-width * 0.2, total_height + 0.5, 0), steel, vertices=14, vertical=True)
+    )
+
+    # Planta baja: escaparates, puerta y toldo en las fachadas frontales y traseras.
+    bays = max(2, int(width / 3.2))
+    bay_width = width / bays
+    for side in (-1, 1):
+        z_frame = side * (half_d + 0.03)
+        z_glass = side * (half_d + 0.065)
+        for bay in range(bays):
+            cx = -half_w + bay_width * (bay + 0.5)
+            if bay == bays // 2:
+                # Puerta de acceso.
+                parts.append(add_box(f"{name}DoorFrame{side}{bay}", (1.5, 2.5, 0.07), (cx, 1.45, z_frame), frame, bevel=0.0))
+                parts.append(add_box(f"{name}Door{side}{bay}", (1.28, 2.25, 0.05), (cx, 1.33, z_glass), glass_shop, bevel=0.0))
+            else:
+                w = bay_width * 0.66
+                parts.append(add_box(f"{name}ShopFrame{side}{bay}", (w + 0.18, 2.25, 0.06), (cx, 1.7, z_frame), frame, bevel=0.0))
+                parts.append(add_box(f"{name}ShopGlass{side}{bay}", (w, 2.0, 0.04), (cx, 1.7, z_glass), glass_shop, bevel=0.0))
+        # Toldo y placa de rótulo.
+        parts.append(add_box(f"{name}Awning{side}", (width * 0.94, 0.18, 0.55), (0, 3.05, side * (half_d + 0.18)), accent, bevel=0.02))
+        parts.append(add_box(f"{name}Sign{side}", (width * 0.34, 0.5, 0.08), (0, 3.55, side * (half_d + 0.05)), materials["paint_light"], bevel=0.015))
+
+    # Planta baja en los laterales (±X): escaparates más pequeños.
+    side_bays = max(1, int(depth / 3.4))
+    side_bay = depth / side_bays
+    for side in (-1, 1):
+        x_frame = side * (half_w + 0.03)
+        x_glass = side * (half_w + 0.065)
+        for bay in range(side_bays):
+            cz = -half_d + side_bay * (bay + 0.5)
+            w = min(1.9, side_bay * 0.62)
+            parts.append(add_box(f"{name}SideShopFrame{side}{bay}", (0.06, 2.1, w + 0.18), (x_frame, 1.7, cz), frame, bevel=0.0))
+            parts.append(add_box(f"{name}SideShopGlass{side}{bay}", (0.04, 1.85, w), (x_glass, 1.7, cz), glass_shop, bevel=0.0))
+
+    # Plantas superiores: ventanas con marco en las cuatro fachadas.
+    if stories > 1:
+        cols_z = max(2, int(width / (3.4 if industrial else 2.9)))
+        cols_x = max(1, int(depth / (3.4 if industrial else 3.1)))
+        win_h = upper_h * (0.46 if not industrial else 0.38)
+
+        for floor_index in range(1, stories):
+            y = ground_h + (floor_index - 1) * upper_h + upper_h * 0.55
+            for side in (-1, 1):
+                # Fachadas ±Z.
+                bay = width / cols_z
+                w = min(2.2 if industrial else 1.55, bay * (0.66 if industrial else 0.54))
+                for col in range(cols_z):
+                    cx = -half_w + bay * (col + 0.5)
+                    z_frame = side * (half_d + 0.03)
+                    z_glass = side * (half_d + 0.062)
+                    warm = (col + floor_index + side) % 4 == 0
+                    parts.append(add_box(f"{name}WinFrameZ{floor_index}{side}{col}", (w + 0.16, win_h + 0.16, 0.06), (cx, y, z_frame), frame, bevel=0.0))
+                    parts.append(add_box(f"{name}WinGlassZ{floor_index}{side}{col}", (w, win_h, 0.04), (cx, y, z_glass), glass_warm if warm else glass_cool, bevel=0.0))
+                # Fachadas ±X.
+                bay_x = depth / cols_x
+                w_x = min(2.0 if industrial else 1.45, bay_x * (0.64 if industrial else 0.52))
+                for col in range(cols_x):
+                    cz = -half_d + bay_x * (col + 0.5)
+                    x_frame = side * (half_w + 0.03)
+                    x_glass = side * (half_w + 0.062)
+                    warm = (col + floor_index + side) % 4 == 0
+                    parts.append(add_box(f"{name}WinFrameX{floor_index}{side}{col}", (0.06, win_h + 0.16, w_x + 0.16), (x_frame, y, cz), frame, bevel=0.0))
+                    parts.append(add_box(f"{name}WinGlassX{floor_index}{side}{col}", (0.04, win_h, w_x), (x_glass, y, cz), glass_warm if warm else glass_cool, bevel=0.0))
+
+    if industrial:
+        # Gran portón enrollable en la fachada trasera.
+        parts.append(add_box(f"{name}ShutterFrame", (4.2, 3.2, 0.08), (0, 1.6, -(half_d + 0.05)), frame, bevel=0.0))
+        for slat in range(8):
+            parts.append(
+                add_box(
+                    f"{name}ShutterSlat{slat}",
+                    (3.9, 0.26, 0.05),
+                    (0, 0.35 + slat * 0.36, -(half_d + 0.09)),
+                    accent,
+                    bevel=0.0,
+                )
+            )
+
+    return parts
+
+
+def build_street_lamp(materials: dict) -> list:
+    """Farola urbana de 6 m con brazo y luminaria LED."""
+    dark = materials["dark_steel"]
+    light = make_material(
+        "FarolLuz", (1.0, 0.86, 0.62, 1), roughness=0.3, emission=(1.0, 0.8, 0.5, 1)
+    )
+    parts = [
+        add_cylinder("StreetLampBase", 0.2, 0.35, (0, 0.175, 0), dark, vertices=16, vertical=True),
+        add_cylinder("StreetLampPole", 0.085, 6.0, (0, 3.0, 0), dark, vertices=14, vertical=True),
+        add_box("StreetLampArm", (1.3, 0.09, 0.09), (0.55, 6.05, 0), dark, bevel=0.01),
+        add_box("StreetLampHead", (0.56, 0.11, 0.26), (1.15, 6.08, 0), dark, bevel=0.02),
+        add_box("StreetLampLight", (0.42, 0.035, 0.17), (1.15, 6.01, 0), light, bevel=0.01),
+    ]
+    return parts
+
+
+def build_tree(materials: dict) -> list:
+    """Árbol urbano sencillo: tronco y copa frondosa."""
+    trunk = make_material("Tronco", (0.24, 0.16, 0.1, 1), metallic=0.0, roughness=0.9)
+    leaf_a = make_material("FollajeA", (0.14, 0.34, 0.16, 1), metallic=0.0, roughness=0.85)
+    leaf_b = make_material("FollajeB", (0.2, 0.43, 0.19, 1), metallic=0.0, roughness=0.85)
+    parts = [
+        add_cylinder("TreeTrunk", 0.16, 2.7, (0, 1.35, 0), trunk, vertices=12, vertical=True),
+        add_sphere("TreeCrownA", 1.35, (0, 3.55, 0), leaf_a, scale=(1.0, 0.95, 1.0), segments=16, rings=10),
+        add_sphere("TreeCrownB", 1.0, (0.78, 4.15, 0.25), leaf_b, scale=(1.0, 0.9, 1.0), segments=14, rings=8),
+        add_sphere("TreeCrownC", 0.95, (-0.72, 3.95, -0.3), leaf_b, segments=14, rings=8),
+    ]
+    return parts
+
+
+def build_pedestrian(
+    jacket_color: tuple[float, float, float, float],
+    pants_color: tuple[float, float, float, float],
+    hair_color: tuple[float, float, float, float],
+    shoe_color: tuple[float, float, float, float],
+) -> list:
+    """Peatón articulado con ropa de calle, mismo esqueleto que el operario."""
+    skin = make_material("PedPiel", (0.72, 0.53, 0.42, 1), roughness=0.65)
+    jacket = make_material("PedChaqueta", jacket_color, roughness=0.75)
+    pants = make_material("PedPantalon", pants_color, roughness=0.85)
+    shoes = make_material("PedZapato", shoe_color, roughness=0.7)
+    hair = make_material("PedPelo", hair_color, roughness=0.9)
+
+    parts: list = []
+
+    def add_part(
+        name: str,
+        size: tuple[float, float, float],
+        pivot: tuple[float, float, float],
+        offset: tuple[float, float, float],
+        material,
+        parent=None,
+        bevel: float = 0.02,
+    ):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+        obj = bpy.context.active_object
+        obj.name = name
+        obj.scale = size
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        obj.data.transform(Matrix.Translation(offset))
+        obj.location = pivot
+        assign_material(obj, material)
+        if bevel > 0:
+            modifier = obj.modifiers.new("Bevel", "BEVEL")
+            modifier.width = bevel
+            modifier.segments = 2
+            modifier.limit_method = "ANGLE"
+            bpy.context.view_layer.objects.active = obj
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+        if parent is not None:
+            obj.parent = parent
+            obj.matrix_parent_inverse = parent.matrix_world.inverted()
+        parts.append(obj)
+        return obj
+
+    hips = add_part("PedHips", (0.32, 0.2, 0.22), (0, 0.95, 0), (0, 0, 0), pants)
+    torso = add_part("PedTorso", (0.38, 0.5, 0.25), (0, 1.02, 0), (0, 0.25, 0), jacket, hips)
+    head = add_part("PedHead", (0.19, 0.22, 0.2), (0, 1.54, 0), (0, 0.11, 0), skin, torso, bevel=0.05)
+    add_part("PedHair", (0.205, 0.11, 0.215), (0, 1.55, 0), (0, 0.185, 0), hair, head, bevel=0.04)
+
+    for side, sign in (("L", 1), ("R", -1)):
+        arm = add_part(
+            f"PedArm{side}", (0.11, 0.3, 0.13), (sign * 0.225, 1.47, 0), (0, -0.15, 0), jacket, torso
+        )
+        forearm = add_part(
+            f"PedForearm{side}", (0.095, 0.27, 0.105), (sign * 0.225, 1.17, 0), (0, -0.135, 0), jacket, arm
+        )
+        add_part(
+            f"PedHand{side}", (0.09, 0.1, 0.09), (sign * 0.225, 0.9, 0), (0, -0.04, 0), skin, forearm, bevel=0.02
+        )
+        thigh = add_part(
+            f"PedThigh{side}", (0.14, 0.44, 0.16), (sign * 0.09, 0.92, 0), (0, -0.22, 0), pants, hips
+        )
+        shin = add_part(
+            f"PedShin{side}", (0.12, 0.44, 0.14), (sign * 0.09, 0.48, 0), (0, -0.22, 0), pants, thigh
+        )
+        add_part(
+            f"PedShoe{side}", (0.14, 0.11, 0.28), (sign * 0.09, 0.06, 0), (0, -0.015, 0.055), shoes, shin, bevel=0.02
+        )
+
+    return parts
+
 # ---------------------------------------------------------------------------
 
 # Orquestación
@@ -1416,6 +2006,95 @@ def main() -> None:
     worker = build_worker(materials)
     export_glb_hierarchy(worker, args.out, "worker.glb")
     save_blend(args.blend, "worker.blend")
+
+    # 18. Almacén de producto terminado: estantería de gran altura.
+    reset_scene()
+    materials = build_materials()
+    high_bay = build_high_bay_rack(materials)
+    export_glb([join(high_bay, "HighBayRack")], args.out, "high_bay_rack.glb")
+    save_blend(args.blend, "high_bay_rack.blend")
+
+    # 19. Palé de producto terminado envuelto en film.
+    reset_scene()
+    materials = build_materials()
+    wrapped = build_wrapped_pallet(materials)
+    export_glb([join(wrapped, "WrappedPallet")], args.out, "wrapped_pallet.glb")
+    save_blend(args.blend, "wrapped_pallet.blend")
+
+    # 20. Contenedor IBC para materia prima.
+    reset_scene()
+    materials = build_materials()
+    ibc = build_ibc_tank(materials)
+    export_glb([join(ibc, "IBCTank")], args.out, "ibc_tank.glb")
+    save_blend(args.blend, "ibc_tank.blend")
+
+    # 21. Bidón industrial.
+    reset_scene()
+    materials = build_materials()
+    barrel = build_barrel(materials)
+    export_glb([join(barrel, "Barrel")], args.out, "barrel.glb")
+    save_blend(args.blend, "barrel.blend")
+
+    # 22. Estantería ligera de repuestos y embalajes.
+    reset_scene()
+    materials = build_materials()
+    shelving = build_shelving(materials)
+    export_glb([join(shelving, "Shelving")], args.out, "shelving.glb")
+    save_blend(args.blend, "shelving.blend")
+
+    # 23. Edificios urbanos (tres variantes).
+    reset_scene()
+    materials = build_materials()
+    building_a = build_city_building(
+        materials, "CityBuildingA", 12.0, 10.0, 4, 4.0, 3.0,
+        (0.5, 0.42, 0.33, 1), (0.32, 0.19, 0.11, 1),
+    )
+    export_glb([join(building_a, "CityBuildingA")], args.out, "city_building_a.glb")
+    save_blend(args.blend, "city_building_a.blend")
+
+    reset_scene()
+    materials = build_materials()
+    building_b = build_city_building(
+        materials, "CityBuildingB", 13.0, 9.0, 2, 4.6, 3.2,
+        (0.33, 0.4, 0.46, 1), (0.56, 0.25, 0.06, 1), industrial=True,
+    )
+    export_glb([join(building_b, "CityBuildingB")], args.out, "city_building_b.glb")
+    save_blend(args.blend, "city_building_b.blend")
+
+    reset_scene()
+    materials = build_materials()
+    building_c = build_city_building(
+        materials, "CityBuildingC", 10.0, 10.0, 5, 4.0, 3.0,
+        (0.54, 0.55, 0.56, 1), (0.1, 0.31, 0.33, 1),
+    )
+    export_glb([join(building_c, "CityBuildingC")], args.out, "city_building_c.glb")
+    save_blend(args.blend, "city_building_c.blend")
+
+    # 24. Farola urbana.
+    reset_scene()
+    materials = build_materials()
+    street_lamp = build_street_lamp(materials)
+    export_glb([join(street_lamp, "StreetLamp")], args.out, "street_lamp.glb")
+    save_blend(args.blend, "street_lamp.blend")
+
+    # 25. Árbol urbano.
+    reset_scene()
+    materials = build_materials()
+    tree = build_tree(materials)
+    export_glb([join(tree, "Tree")], args.out, "tree.glb")
+    save_blend(args.blend, "tree.blend")
+
+    # 26. Peatones con ropa de calle (tres variantes).
+    for suffix, jacket_color, pants_color, hair_color, shoe_color in (
+        ("a", (0.14, 0.28, 0.5, 1), (0.34, 0.31, 0.26, 1), (0.09, 0.07, 0.06, 1), (0.08, 0.07, 0.07, 1)),
+        ("b", (0.52, 0.16, 0.14, 1), (0.13, 0.17, 0.24, 1), (0.28, 0.17, 0.09, 1), (0.2, 0.18, 0.16, 1)),
+        ("c", (0.16, 0.38, 0.27, 1), (0.22, 0.22, 0.23, 1), (0.42, 0.3, 0.18, 1), (0.1, 0.09, 0.09, 1)),
+    ):
+        reset_scene()
+        materials = build_materials()
+        pedestrian = build_pedestrian(jacket_color, pants_color, hair_color, shoe_color)
+        export_glb_hierarchy(pedestrian, args.out, f"pedestrian_{suffix}.glb")
+        save_blend(args.blend, f"pedestrian_{suffix}.blend")
 
     # 10. Robot de paletizado (opcional, decorativo).
     # No se exporta: la animación articular requeriría un pivote por eje y no

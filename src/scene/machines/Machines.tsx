@@ -414,15 +414,17 @@ export function RawMaterialStore() {
 
 /** Muelle de carga: camión, niveladora y palets en espera. */
 export function DockZone() {
+  const rampX = POSITIONS.dock.x - 0.9;
+  const bollardX = POSITIONS.dock.x - 1.4;
   return (
     <group>
       {/* Niveladora y topes del muelle. */}
-      <mesh position={[20.6, 0.06, 0]} receiveShadow>
+      <mesh position={[rampX, 0.06, 0]} receiveShadow>
         <boxGeometry args={[1.4, 0.12, 7.6]} />
         <meshStandardMaterial color="#3a4653" roughness={0.7} metalness={0.4} />
       </mesh>
       {[-3.2, 3.2].map((z) => (
-        <mesh key={z} position={[20.1, 0.45, z]} castShadow>
+        <mesh key={z} position={[bollardX, 0.45, z]} castShadow>
           <boxGeometry args={[0.3, 0.9, 0.4]} />
           <meshStandardMaterial color="#e0a91b" roughness={0.6} />
         </mesh>

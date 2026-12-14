@@ -93,7 +93,14 @@ interface MachineLabelProps {
 /** Etiqueta flotante con el nombre, la etapa y el estado de la máquina. */
 export function MachineLabel({ name, stage, status, position }: MachineLabelProps) {
   return (
-    <Html position={position} center distanceFactor={14} zIndexRange={[20, 0]} occlude={false}>
+    <Html
+      position={position}
+      center
+      distanceFactor={11.5}
+      zIndexRange={[20, 0]}
+      occlude={false}
+      style={{ pointerEvents: 'none' }}
+    >
       <div className={`scene-label scene-label--${status}`}>
         <span className="scene-label__stage">{stage}</span>
         <span className="scene-label__name">{name}</span>
