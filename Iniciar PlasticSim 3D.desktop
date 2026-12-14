@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Iniciar PlasticSim 3D
+Comment=Inicia el servidor y abre el simulador en el navegador
+Exec=/home/aruquipa/Escritorio/3dsol/iniciar.sh
+Path=/home/aruquipa/Escritorio/3dsol
+Icon=applications-engineering
+Terminal=false
+StartupNotify=false
+Categories=Development;Science;
